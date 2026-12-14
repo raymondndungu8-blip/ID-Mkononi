@@ -22,11 +22,11 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-    if (!LOVABLE_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    if (!GEMINI_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       throw new Error("Required environment variables are not configured");
     }
 
@@ -76,25 +76,24 @@ serve(async (req) => {
     const idPhotoBase64 = btoa(
       String.fromCharCode(...new Uint8Array(idPhotoBlob))
     );
-    const idPhotoDataUrl = `data:image/jpeg;base64,${idPhotoBase64}`;
 
     // Use AI to compare the selfie with the ID photo
     const faceDescription = foundId.ai_extracted_data?.face_description || "No prior face description available";
 
     const response = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
+          contents: [
             {
-              role: "system",
-              content: `You are a face comparison AI assistant. You will be shown two images:
+              role: "user",
+              parts: [
+                {
+                  text: `You are a face comparison AI assistant. You will be shown two images:
 1. A selfie photo of a person claiming to own an ID
 2. A photo of the ID document which contains a face photo
 
@@ -115,32 +114,28 @@ Return ONLY valid JSON with these fields:
 - match_level: "high" (80-100), "medium" (50-79), "low" (20-49), or "no_match" (0-19)
 - reasoning: A brief explanation of your assessment
 - facial_similarities: Array of similarities found
-- facial_differences: Array of differences found`,
-            },
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: "Compare the face in this selfie (first image) with the face on this ID document (second image). Are they the same person?",
+- facial_differences: Array of differences found`
                 },
                 {
-                  type: "image_url",
-                  image_url: {
-                    url: selfieBase64.startsWith("data:")
-                      ? selfieBase64
-                      : `data:image/jpeg;base64,${selfieBase64}`,
+                  inline_data: {
+                    mime_type: "image/jpeg",
+                    data: selfieBase64.replace(/^data:image\/[a-z]+;base64,/, ""),
                   },
                 },
                 {
-                  type: "image_url",
-                  image_url: {
-                    url: idPhotoDataUrl,
+                  inline_data: {
+                    mime_type: "image/jpeg",
+                    data: idPhotoBase64,
                   },
                 },
               ],
             },
           ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 2048,
+            responseMimeType: "application/json",
+          },
         }),
       }
     );
@@ -159,12 +154,12 @@ Return ONLY valid JSON with these fields:
         );
       }
       const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      console.error("Gemini API error:", response.status, errorText);
       throw new Error("Face matching failed");
     }
 
     const data = await response.json();
-    const content = data.choices?.[0]?.message?.content || "";
+    const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
     let matchResult;
     try {

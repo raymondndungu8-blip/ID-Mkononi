@@ -1,73 +1,121 @@
-# Welcome to your Lovable project
+# ID Mkononi - Lost & Found ID Platform
 
-## Project info
+A platform for Kenyans to report and search for lost identification documents (National ID, Driver's License, Passport, etc.) with AI-powered verification.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Features
 
-## How can I edit this code?
+- **Report Found ID**: Upload front/back photos of found IDs, AI extracts text and facial data
+- **Search Lost ID**: Privacy-protected search with masked results
+- **AI Face Verification**: Selfie-based face matching against ID photos using Google Gemini
+- **Verification Workflow**: Requesters submit verification, finders approve/reject
+- **Email Notifications**: Automated emails via Resend when verification requested
+- **Secure & Private**: Row-level security, masked search results, signed URLs for photos
 
-There are several ways of editing your application.
+## Tech Stack
 
-**Use Lovable**
+- **Frontend**: React 18 + TypeScript + Vite
+- **UI**: shadcn/ui + Tailwind CSS
+- **Backend**: Supabase (PostgreSQL + Auth + Storage + Edge Functions)
+- **AI**: Google Gemini 1.5 Flash (document scanning + face matching)
+- **Email**: Resend
+- **Deployment**: Vercel (frontend) + Supabase (backend)
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Getting Started
 
-Changes made via Lovable will be committed automatically to this repo.
+### Prerequisites
 
-**Use your preferred IDE**
+- Node.js 18+
+- Supabase account
+- Google AI Studio API key (for Gemini)
+- Resend API key (for emails)
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Local Development
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+1. **Clone and install**
+```bash
 git clone <YOUR_GIT_URL>
+cd ID-Mkononi
+npm install
+```
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+2. **Environment variables**
+Create `.env` file:
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_anon_key
+VITE_SUPABASE_PROJECT_ID=your_supabase_project_ref
+```
 
-# Step 3: Install the necessary dependencies.
-npm i
+3. **Supabase Setup**
+```bash
+# Link to your Supabase project
+npx supabase link --project-ref YOUR_PROJECT_REF
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Push migrations
+npx supabase db push
+
+# Deploy Edge Functions
+npx supabase functions deploy scan-id match-face notify-verification-request
+```
+
+4. **Set Supabase Secrets** (for Edge Functions)
+```bash
+npx supabase secrets set GEMINI_API_KEY=your_gemini_key RESEND_API_KEY=your_resend_key SITE_URL=http://localhost:8080
+```
+
+5. **Start development server**
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+### Required Supabase Secrets
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+| Secret | Description | Get From |
+|--------|-------------|----------|
+| `GEMINI_API_KEY` | Google Gemini API key | https://aistudio.google.com/apikey |
+| `RESEND_API_KEY` | Resend email API key | https://resend.com/api-keys |
+| `SITE_URL` | Your app URL (e.g., http://localhost:8080) | Local: http://localhost:8080 |
 
-**Use GitHub Codespaces**
+### Database Schema
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Key tables:
+- `found_ids` - Reported found ID documents
+- `verification_requests` - Verification requests with status
+- `search_logs` - Audit trail for searches
+- `profiles` - User profile info
 
-## What technologies are used for this project?
+### Edge Functions
 
-This project is built with:
+| Function | Purpose | AI Model |
+|----------|---------|----------|
+| `scan-id` | Extract text + face data from ID photos | Gemini 1.5 Flash |
+| `match-face` | Compare selfie with ID photo | Gemini 1.5 Flash |
+| `notify-verification-request` | Send email to finder | Resend |
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Deployment
 
-## How can I deploy this project?
+### Vercel (Frontend)
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+1. Connect GitHub repo to Vercel
+2. Add environment variables:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - `VITE_SUPABASE_PROJECT_ID`
+3. Deploy
 
-## Can I connect a custom domain to my Lovable project?
+### Supabase (Backend)
 
-Yes, you can!
+Migrations and Edge Functions are managed via Supabase CLI.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Security Features
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- Row Level Security (RLS) on all tables
+- Signed URLs for photo access (5 min expiry)
+- Masked search results (names/numbers partially hidden)
+- XSS protection via input validation triggers
+- Service role key only used in Edge Functions
+- Auth required for all sensitive operations
+
+## License
+
+MIT

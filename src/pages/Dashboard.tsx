@@ -62,8 +62,7 @@ interface VerificationRequest {
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  // Auth temporarily disabled for testing
-  // const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [myReports, setMyReports] = useState<FoundID[]>([]);
   const [pendingRequests, setPendingRequests] = useState<VerificationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -73,23 +72,24 @@ const Dashboard = () => {
   const [dialogAction, setDialogAction] = useState<"approve" | "reject" | null>(null);
 
   useEffect(() => {
-    // Auth gate temporarily disabled for testing
-    // if (!authLoading && !user) {
-    //   navigate("/auth");
-    //   return;
-    // }
-    // if (user) {
-    fetchData();
-    // }
-  }, [navigate]);
+    if (!authLoading && !user) {
+      navigate("/auth");
+      return;
+    }
+    if (user) {
+      fetchData();
+    }
+  }, [navigate, authLoading, user]);
 
   const fetchData = async () => {
+    if (!user) return;
     setIsLoading(true);
     try {
-      // Fetch all found ID reports (auth disabled for testing)
+      // Fetch current user's found ID reports
       const { data: reports, error: reportsError } = await supabase
         .from("found_ids")
         .select("*")
+        .eq("reporter_id", user.id)
         .order("created_at", { ascending: false });
 
       if (reportsError) throw reportsError;
@@ -99,11 +99,12 @@ const Dashboard = () => {
       const { data: requests, error: requestsError } = await supabase
         .from("verification_requests")
         .select("*")
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .in("found_id_ref", reports?.map(r => r.id) || []);
 
       if (requestsError) throw requestsError;
 
-      // Filter to only show requests for user's reports and attach found_id info
+      // Attach found_id info
       const enrichedRequests = (requests || []).map(req => {
         const foundId = reports?.find(r => r.id === req.found_id_ref);
         return { ...req, found_id: foundId };
@@ -174,20 +175,19 @@ const Dashboard = () => {
     }
   };
 
-  // Auth loading check temporarily disabled for testing
-  // if (authLoading) {
-  //   return (
-  //     <div className="min-h-screen bg-background flex items-center justify-center">
-  //       <Loader2 className="w-8 h-8 animate-spin text-primary" />
-  //     </div>
-  //   );
-  // }
-
-  // if (!user) {
-  //   return null;
-  // }
-
+if (authLoading) {
   return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+    </div>
+  );
+}
+
+if (!user) {
+  return null;
+}
+
+return (
     <div className="min-h-screen bg-background">
       <Header />
       <main className="pt-24 pb-16">

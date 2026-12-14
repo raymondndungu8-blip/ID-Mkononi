@@ -29,9 +29,9 @@ serve(async (req) => {
       );
     }
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) {
+      throw new Error("GEMINI_API_KEY is not configured");
     }
 
     const systemPrompt = side === "front"
@@ -56,36 +56,38 @@ Extract any additional information visible:
 
 Return ONLY valid JSON with these fields. Use null for fields you cannot determine.`;
 
+    const imageUrl = imageBase64.startsWith("data:")
+      ? imageBase64
+      : `data:image/jpeg;base64,${imageBase64}`;
+
     const response = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
-          messages: [
-            { role: "system", content: systemPrompt },
+          contents: [
             {
               role: "user",
-              content: [
+              parts: [
+                { text: systemPrompt },
+                { text: `Please scan this ${side} of the ID and extract the information as JSON.` },
                 {
-                  type: "text",
-                  text: `Please scan this ${side} of the ID and extract the information as JSON.`,
-                },
-                {
-                  type: "image_url",
-                  image_url: {
-                    url: imageBase64.startsWith("data:")
-                      ? imageBase64
-                      : `data:image/jpeg;base64,${imageBase64}`,
+                  inline_data: {
+                    mime_type: "image/jpeg",
+                    data: imageBase64.replace(/^data:image\/[a-z]+;base64,/, ""),
                   },
                 },
               ],
             },
           ],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 2048,
+            responseMimeType: "application/json",
+          },
         }),
       }
     );
@@ -104,12 +106,12 @@ Return ONLY valid JSON with these fields. Use null for fields you cannot determi
         );
       }
       const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      console.error("Gemini API error:", response.status, errorText);
       throw new Error("AI scanning failed");
     }
 
     const data = await response.json();
-    const content = data.choices?.[0]?.message?.content || "";
+    const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
     // Parse the JSON from the AI response
     let extractedData;

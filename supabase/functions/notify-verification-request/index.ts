@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+const SITE_URL = Deno.env.get("SITE_URL") || "http://localhost:8080";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -131,7 +132,7 @@ const handler = async (req: Request): Promise<Response> => {
               <p>Please log in to your dashboard to review and respond to this request.</p>
               
               <div style="text-align: center; margin: 30px 0;">
-                <a href="${Deno.env.get("SITE_URL") || "https://id-preview--3681fa05-7a76-4952-b266-5189e4448853.lovable.app"}/dashboard" 
+                <a href="${SITE_URL}/dashboard" 
                    style="display: inline-block; background: #10b981; color: white; padding: 12px 30px; text-decoration: none; border-radius: 8px; font-weight: 600;">
                   View Request
                 </a>
@@ -178,8 +179,7 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ error: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+        headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 };
