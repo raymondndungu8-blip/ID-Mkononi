@@ -52,8 +52,8 @@ const IDPhotoUpload = ({
 
   const label = side === "front" ? "Front of ID" : "Back of ID";
   const description = side === "front" 
-    ? "Scan the front side showing the photo and name" 
-    : "Scan the back side with additional details";
+    ? "Upload the front side showing the photo and name" 
+    : "Upload the back side with additional details";
 
   return (
     <div className="space-y-2">
@@ -63,7 +63,7 @@ const IDPhotoUpload = ({
         {scanComplete && (
           <span className="flex items-center gap-1 text-xs text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
             <CheckCircle className="w-3 h-3" />
-            AI Scanned
+            Photo Added
           </span>
         )}
       </div>
@@ -72,8 +72,7 @@ const IDPhotoUpload = ({
         {isScanning && (
           <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center z-10">
             <Loader2 className="w-8 h-8 animate-spin text-primary mb-2" />
-            <p className="text-sm font-medium text-primary">AI Scanning {label}...</p>
-            <p className="text-xs text-muted-foreground">Extracting information</p>
+            <p className="text-sm font-medium text-primary">Processing {label}...</p>
           </div>
         )}
 
@@ -107,7 +106,7 @@ const IDPhotoUpload = ({
               <div className="space-y-2 py-2">
                 <Camera className="w-7 h-7 mx-auto text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">{description}</p>
-                <p className="text-xs text-muted-foreground/70">Tap to scan with camera • Max 5MB</p>
+                <p className="text-xs text-muted-foreground/70">Tap to capture or upload • Max 5MB</p>
               </div>
             </div>
             <input

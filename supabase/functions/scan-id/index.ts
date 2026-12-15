@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,11 +12,11 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64, side } = await req.json();
+    const { imageBase64, side, manualData } = await req.json();
 
-    if (!imageBase64) {
+    if (!imageBase64 && !manualData) {
       return new Response(
-        JSON.stringify({ error: "No image provided" }),
+        JSON.stringify({ error: "No image or manual data provided" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -29,103 +28,47 @@ serve(async (req) => {
       );
     }
 
-    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    if (!GEMINI_API_KEY) {
-      throw new Error("GEMINI_API_KEY is not configured");
-    }
-
-    const systemPrompt = side === "front"
-      ? `You are an ID document scanner AI. Analyze this image of the FRONT of an ID card/document.
-Extract the following information if visible:
-- full_name: The full name on the ID
-- id_number: The ID/document number
-- id_type: The type of ID (National ID, Passport, Driver's License, Student ID, Work ID, Other)
-- date_of_birth: Date of birth if visible
-- gender: Gender if visible
-- face_description: A detailed description of the person's face in the photo (skin tone, facial features, hair, any distinguishing marks). This will be used for face matching later.
-- has_photo: Whether the ID has a photo of the person (true/false)
-
-Return ONLY valid JSON with these fields. Use null for fields you cannot determine.`
-      : `You are an ID document scanner AI. Analyze this image of the BACK of an ID card/document.
-Extract any additional information visible:
-- district: District or county
-- division: Division or sub-county  
-- location: Location/area
-- serial_number: Any serial or reference number on the back
-- additional_info: Any other relevant text or information
-
-Return ONLY valid JSON with these fields. Use null for fields you cannot determine.`;
-
-    const imageUrl = imageBase64.startsWith("data:")
-      ? imageBase64
-      : `data:image/jpeg;base64,${imageBase64}`;
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { text: systemPrompt },
-                { text: `Please scan this ${side} of the ID and extract the information as JSON.` },
-                {
-                  inline_data: {
-                    mime_type: "image/jpeg",
-                    data: imageBase64.replace(/^data:image\/[a-z]+;base64,/, ""),
-                  },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.1,
-            maxOutputTokens: 2048,
-            responseMimeType: "application/json",
-          },
+    // If manual data is provided, use it directly (bypasses AI)
+    if (manualData) {
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          side, 
+          data: manualData,
+          manual: true 
         }),
-      }
-    );
-
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI service quota exceeded. Please try again later." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      const errorText = await response.text();
-      console.error("Gemini API error:", response.status, errorText);
-      throw new Error("AI scanning failed");
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    const data = await response.json();
-    const content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
-    // Parse the JSON from the AI response
-    let extractedData;
-    try {
-      // Try to extract JSON from the response (it might be wrapped in markdown code blocks)
-      const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, content];
-      extractedData = JSON.parse(jsonMatch[1].trim());
-    } catch {
-      console.error("Failed to parse AI response:", content);
-      extractedData = { raw_response: content, parse_error: true };
-    }
+    // Mock AI response - returns structured placeholder data
+    // In production, this would be replaced with actual OCR/AI processing
+    const mockData = side === "front" 
+      ? {
+          full_name: "John Doe",
+          id_number: "12345678",
+          id_type: "National ID",
+          date_of_birth: "1990-01-01",
+          gender: "M",
+          face_description: "Person with medium skin tone, dark hair, oval face shape",
+          has_photo: true
+        }
+      : {
+          district: "Nairobi",
+          division: "Westlands",
+          location: "Westlands",
+          serial_number: "SN123456",
+          additional_info: "Valid until 2030-01-01"
+        };
 
     return new Response(
-      JSON.stringify({ success: true, side, data: extractedData }),
+      JSON.stringify({ 
+        success: true, 
+        side, 
+        data: mockData,
+        mock: true,
+        note: "Using mock data. Replace with actual OCR/AI in production."
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
