@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { MapPin, Calendar, FileText, Phone, Mail, Loader2, Upload, Image } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import IDPhotoUpload from "@/components/IDPhotoUpload";
@@ -47,15 +48,21 @@ const ID_TYPES = ["National ID", "Driver's License", "Passport", "Student ID", "
 
 const ReportFoundID = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Front photo state
   const [frontFile, setFrontFile] = useState<File | null>(null);
   const [frontPreview, setFrontPreview] = useState<string | null>(null);
+  const [frontScanning, setFrontScanning] = useState(false);
 
   // Back photo state
   const [backFile, setBackFile] = useState<File | null>(null);
   const [backPreview, setBackPreview] = useState<string | null>(null);
+  const [backScanning, setBackScanning] = useState(false);
+
+  // AI extraction state
+  const [extractedData, setExtractedData] = useState<Record<string, unknown> | null>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -71,14 +78,87 @@ const ReportFoundID = () => {
     },
   });
 
-  const handleFrontPhotoSelected = (file: File, preview: string) => {
-    setFrontFile(file);
-    setFrontPreview(preview);
+  // Auto-fill form fields from AI extracted data
+  useEffect(() => {
+    if (!extractedData) return;
+    form.setValue("id_type", extractedData.id_type || form.getValues("id_type"));
+    form.setValue("name_on_id", extractedData.full_name || form.getValues("name_on_id"));
+    form.setValue("id_number", extractedData.id_number || form.getValues("id_number"));
+  }, [extractedData, form]);
+
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (error) => reject(error);
+    });
   };
 
-  const handleBackPhotoSelected = (file: File, preview: string) => {
+  const handleFrontPhotoSelected = async (file: File, preview: string) => {
+    setFrontFile(file);
+    setFrontPreview(preview);
+    setFrontScanning(true);
+
+    try {
+      const base64 = await fileToBase64(file);
+      // Strip data URL prefix for the edge function
+      const cleanBase64 = base64.replace(/^data:image\/[^;]+;base64,/, "");
+
+      const { data, error } = await supabase.functions.invoke("scan-id", {
+        body: {
+          imageBase64: cleanBase64,
+          side: "front",
+        },
+      });
+
+      if (error) throw error;
+
+      setExtractedData((prev) => ({ ...prev, ...(data.data || {}) }));
+      toast.success("Front ID photo scanned successfully");
+    } catch (error: unknown) {
+      console.error("Front scan error:", error);
+      toast.error("AI scanning failed for front photo. You can still enter details manually.");
+    } finally {
+      setFrontScanning(false);
+    }
+
+    onPhotoSelected(file, preview);
+  };
+
+  const handleBackPhotoSelected = async (file: File, preview: string) => {
     setBackFile(file);
     setBackPreview(preview);
+    setBackScanning(true);
+
+    try {
+      const base64 = await fileToBase64(file);
+      const cleanBase64 = base64.replace(/^data:image\/[^;]+;base64,/, "");
+
+      const { data, error } = await supabase.functions.invoke("scan-id", {
+        body: {
+          imageBase64: cleanBase64,
+          side: "back",
+        },
+      });
+
+      if (error) throw error;
+
+      setExtractedData((prev) => ({ ...prev, ...(data.data || {}) }));
+      toast.success("Back ID photo scanned successfully");
+    } catch (error: unknown) {
+      console.error("Back scan error:", error);
+      toast.error("AI scanning failed for back photo. You can still enter details manually.");
+    } finally {
+      setBackScanning(false);
+    }
+
+    onPhotoSelected(file, preview);
+  };
+
+  const onPhotoSelected = (file: File, preview: string) => {
+    // This is called by IDPhotoUpload after our async handlers set state
+    // The actual state is set in handleFrontPhotoSelected/handleBackPhotoSelected
   };
 
   const onSubmit = async (data: FormData) => {
@@ -107,7 +187,7 @@ const ReportFoundID = () => {
       }
 
       const insertData: Record<string, unknown> = {
-        reporter_id: null,
+        reporter_id: user?.id || null,
         id_type: data.id_type,
         name_on_id: data.name_on_id || null,
         id_number: data.id_number || null,
@@ -119,6 +199,8 @@ const ReportFoundID = () => {
         photo_back_url: backPath,
         contact_phone: data.contact_phone || null,
         contact_email: data.contact_email || null,
+        ai_extracted_data: extractedData || null,
+        ai_processing_status: extractedData ? "completed" : "pending",
       };
       const { error } = await supabase.from("found_ids").insert(insertData);
 
@@ -128,9 +210,9 @@ const ReportFoundID = () => {
       navigate("/");
     } catch (error: unknown) {
       console.error("Submit error details:", error);
-      const message = error instanceof Error ? error.message : 
-        typeof error === 'object' && error !== null && 'message' in error 
-          ? String((error as { message: unknown }).message) 
+      const message = error instanceof Error ? error.message :
+        typeof error === 'object' && error !== null && 'message' in error
+          ? String((error as { message: unknown }).message)
           : sanitizeError(error);
       toast.error(message || "Failed to submit report. Please try again.");
     } finally {
@@ -162,33 +244,47 @@ const ReportFoundID = () => {
                     ID Photos (Front & Back)
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    Upload clear photos of both sides of the ID. These will be used for verification.
+                    Upload clear photos of both sides of the ID. Our AI will scan them to extract details automatically.
                   </p>
                   <div className="grid gap-4 md:grid-cols-2">
                     <IDPhotoUpload
                       side="front"
                       photoPreview={frontPreview}
-                      isScanning={false}
+                      isScanning={frontScanning}
                       scanComplete={!!frontPreview}
                       onPhotoSelected={handleFrontPhotoSelected}
                       onPhotoRemoved={() => {
                         setFrontFile(null);
                         setFrontPreview(null);
+                        setExtractedData(null);
                       }}
                     />
                     <IDPhotoUpload
                       side="back"
                       photoPreview={backPreview}
-                      isScanning={false}
+                      isScanning={backScanning}
                       scanComplete={!!backPreview}
                       onPhotoSelected={handleBackPhotoSelected}
                       onPhotoRemoved={() => {
                         setBackFile(null);
                         setBackPreview(null);
+                        setExtractedData(null);
                       }}
                     />
                   </div>
                 </div>
+
+                {extractedData && (
+                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-4 mb-4">
+                    <h4 className="font-medium text-sm mb-2 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-primary" />
+                      AI-Extracted Information
+                    </h4>
+                    <p className="text-sm text-muted-foreground">
+                      The following details were extracted from your ID photos. Review and edit if needed.
+                    </p>
+                  </div>
+                )}
 
                 {/* ID Type */}
                 <FormField

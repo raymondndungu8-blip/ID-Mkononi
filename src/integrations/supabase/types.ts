@@ -22,6 +22,8 @@ export type Database = {
           created_at: string
           date_found: string
           description: string | null
+          face_match_confidence: number | null
+          face_match_result: Json | null
           id: string
           id_number: string | null
           id_type: string
@@ -41,6 +43,8 @@ export type Database = {
           created_at?: string
           date_found?: string
           description?: string | null
+          face_match_confidence?: number | null
+          face_match_result?: Json | null
           id?: string
           id_number?: string | null
           id_type: string
@@ -60,6 +64,8 @@ export type Database = {
           created_at?: string
           date_found?: string
           description?: string | null
+          face_match_confidence?: number | null
+          face_match_result?: Json | null
           id?: string
           id_number?: string | null
           id_type?: string

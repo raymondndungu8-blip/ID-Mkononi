@@ -37,6 +37,9 @@ interface Notification {
   action_label?: string;
 }
 
+// TODO: Replace this mock data with real notifications once a `notifications`
+// table (or integration with verification_requests / status changes) is available.
+// The database migration agent is responsible for creating the real notifications source.
 const MOCK_NOTIFICATIONS: Notification[] = [
   {
     id: "1",

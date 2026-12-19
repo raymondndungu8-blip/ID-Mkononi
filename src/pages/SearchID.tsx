@@ -6,8 +6,10 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Search, MapPin, Calendar, CreditCard, Loader2, Shield, Camera, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SelfieCapture from "@/components/SelfieCapture";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -73,6 +75,7 @@ const ID_TYPES = [
 
 const SearchID = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [isSearching, setIsSearching] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -80,6 +83,11 @@ const SearchID = () => {
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [verificationAnswer, setVerificationAnswer] = useState("");
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
+
+  // Selfie capture state
+  const [selfieBase64, setSelfieBase64] = useState<string | null>(null);
+  const [isMatching, setIsMatching] = useState(false);
+  const [matchResult, setMatchResult] = useState<any>(null);
 
   const form = useForm<SearchData>({
     resolver: zodResolver(searchSchema),
@@ -106,7 +114,7 @@ const SearchID = () => {
       if (error) throw error;
 
       setResults(searchResults || []);
-      
+
       if (!searchResults || searchResults.length === 0) {
         toast.info("No matching IDs found. Try different search criteria.");
       }
@@ -125,7 +133,37 @@ const SearchID = () => {
   const handleRequestDetails = (result: SearchResult) => {
     setSelectedResult(result);
     setVerificationAnswer("");
+    setSelfieBase64(null);
+    setMatchResult(null);
     setIsRequestDialogOpen(true);
+  };
+
+  const handleSelfieCaptured = (base64: string) => {
+    setSelfieBase64(base64);
+  };
+
+  const handleMatchFace = async () => {
+    if (!selectedResult || !selfieBase64) return;
+
+    setIsMatching(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("match-face", {
+        body: {
+          selfieBase64,
+          foundIdId: selectedResult.id,
+        },
+      });
+
+      if (error) throw error;
+
+      setMatchResult(data?.result || data);
+      toast.success(`Face match completed: ${data?.result?.match_level || "unknown"} confidence`);
+    } catch (error: unknown) {
+      toast.error(sanitizeError(error));
+    } finally {
+      setIsMatching(false);
+    }
   };
 
   const submitVerificationRequest = async () => {
@@ -137,9 +175,15 @@ const SearchID = () => {
     setIsSubmittingRequest(true);
 
     try {
+      // Include face match result in the verification answer
+      let verificationText = verificationAnswer.trim();
+      if (matchResult) {
+        verificationText += `\n\n[Face Match] Confidence: ${matchResult.match_confidence}% (${matchResult.match_level})\nReasoning: ${matchResult.reasoning}`;
+      }
+
       const { data, error } = await supabase.rpc('request_id_details', {
         found_id: selectedResult.id,
-        verification_answer: verificationAnswer.trim(),
+        verification_answer: verificationText,
       });
 
       if (error) throw error;
@@ -161,10 +205,21 @@ const SearchID = () => {
       setIsRequestDialogOpen(false);
       setSelectedResult(null);
       setVerificationAnswer("");
+      setSelfieBase64(null);
+      setMatchResult(null);
     } catch (error: unknown) {
       toast.error(sanitizeError(error));
     } finally {
       setIsSubmittingRequest(false);
+    }
+  };
+
+  const getMatchLevelColor = (level: string | null | undefined) => {
+    switch (level) {
+      case "high": return "bg-green-100 text-green-700 border-green-200";
+      case "medium": return "bg-yellow-100 text-yellow-700 border-yellow-200";
+      case "low": return "bg-red-100 text-red-700 border-red-200";
+      default: return "bg-muted text-muted-foreground border-border";
     }
   };
 
@@ -178,8 +233,8 @@ const SearchID = () => {
               Search for Your Lost ID
             </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Enter your ID details to search for matches. For privacy, results show 
-              partial information only. You can request full details after verification.
+              Enter your ID details to search for matches. For privacy, results show
+              partial information only. Request verification to access full details.
             </p>
           </div>
 
@@ -189,7 +244,7 @@ const SearchID = () => {
             <div className="text-sm">
               <p className="font-medium text-foreground">Privacy Protected Search</p>
               <p className="text-muted-foreground">
-                Search results show masked information to protect everyone's privacy. 
+                Search results show masked information to protect everyone's privacy.
                 Request verification to access full details.
               </p>
             </div>
@@ -298,10 +353,9 @@ const SearchID = () => {
           {hasSearched && (
             <div className="space-y-4">
               <h2 className="text-xl font-semibold">
-                {results.length > 0 
+                {results.length > 0
                   ? `Found ${results.length} matching ID${results.length !== 1 ? 's' : ''}`
-                  : 'No Results Found'
-                }
+                  : 'No Results Found'}
               </h2>
 
               {results.length === 0 ? (
@@ -321,8 +375,8 @@ const SearchID = () => {
                             <CreditCard className="w-5 h-5 text-primary" />
                             {result.id_type}
                           </CardTitle>
-                          <Button 
-                            variant="outline" 
+                          <Button
+                            variant="outline"
                             size="sm"
                             onClick={() => handleRequestDetails(result)}
                           >
@@ -374,57 +428,94 @@ const SearchID = () => {
               Verify Your Identity
             </DialogTitle>
             <DialogDescription>
-              Provide your credentials to verify ownership of the ID.
+              Take a selfie for AI face matching and provide your credentials to verify ownership of the ID.
             </DialogDescription>
           </DialogHeader>
-          
+
           <div className="space-y-5">
+            {/* Step 1: Selfie Capture */}
             <div className="space-y-2">
               <h4 className="text-sm font-semibold flex items-center gap-2">
                 <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">1</span>
-                Provide Your Credentials
+                <span>Take a Selfie for Face Matching</span>
               </h4>
               <p className="text-xs text-muted-foreground">
-                Enter your full name, complete ID number, date of birth, or other identifying information 
-                that proves you are the owner of this ID.
+                Our AI will compare your selfie with the photo on the found ID.
               </p>
-              <Input
-                placeholder="Enter your full name and ID number..."
-                value={verificationAnswer}
-                onChange={(e) => setVerificationAnswer(e.target.value)}
+              <SelfieCapture
+                onSelfieCaptured={handleSelfieCaptured}
+                isProcessing={isMatching}
               />
+              {selfieBase64 && !isMatching && (
+                <Button
+                  type="button"
+                  variant="hero"
+                  onClick={handleMatchFace}
+                  className="w-full mt-4"
+                >
+                  <Loader2 className="w-4 h-4 mr-2" />
+                  Run Face Match
+                </Button>
+              )}
+              {matchResult && (
+                <div className={`p-4 rounded-lg border mt-4 ${getMatchLevelColor(matchResult.match_level)}`}>
+                  <h5 className="font-medium text-sm mb-1">Face Match Result</h5>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Confidence: <span className="font-semibold">{matchResult.match_confidence}%</span> | Level: <span className="font-semibold capitalize">{matchResult.match_level}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">{matchResult.reasoning}</p>
+                </div>
+              )}
             </div>
 
-            <div className="bg-muted/50 p-3 rounded-lg text-sm">
-              <p className="font-medium">What happens next?</p>
-              <ul className="list-disc list-inside text-muted-foreground mt-1 space-y-1">
-                <li>The finder will review your request and credentials</li>
-                <li>If approved, you'll get access to full details for pickup</li>
-                <li>You can coordinate directly with the finder for ID return</li>
-              </ul>
-            </div>
+            <div className="border-t border-border pt-4">
+              <div className="space-y-2">
+                <h4 className="text-sm font-semibold flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center">2</span>
+                  Provide Your Credentials
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  Enter your full name, complete ID number, date of birth, or other identifying information
+                  that proves you are the owner of this ID.
+                </p>
+                <Input
+                  placeholder="Enter your full name and ID number..."
+                  value={verificationAnswer}
+                  onChange={(e) => setVerificationAnswer(e.target.value)}
+                />
+              </div>
 
-            <div className="flex justify-end gap-2">
-              <Button 
-                variant="outline" 
-                onClick={() => setIsRequestDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button 
-                variant="hero"
-                onClick={submitVerificationRequest}
-                disabled={isSubmittingRequest || !verificationAnswer.trim()}
-              >
-                {isSubmittingRequest ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  "Submit Request"
-                )}
-              </Button>
+              <div className="bg-muted/50 p-3 rounded-lg text-sm">
+                <p className="font-medium">What happens next?</p>
+                <ul className="list-disc list-inside text-muted-foreground mt-1 space-y-1">
+                  <li>The finder will review your request and credentials</li>
+                  <li>If approved, you'll get access to full details for pickup</li>
+                  <li>You can coordinate directly with the finder for ID return</li>
+                </ul>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsRequestDialogOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="hero"
+                  onClick={submitVerificationRequest}
+                  disabled={isSubmittingRequest || !verificationAnswer.trim()}
+                >
+                  {isSubmittingRequest ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    "Submit Request"
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
         </DialogContent>

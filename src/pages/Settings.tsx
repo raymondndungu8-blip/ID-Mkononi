@@ -76,6 +76,9 @@ const Settings = () => {
     avatar_url: "",
   });
 
+  // Avatar upload state
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+
   // Account Data
   const [account, setAccount] = useState<AccountData>({
     email: "",
@@ -270,9 +273,64 @@ const Settings = () => {
     }
   };
 
-  const handleAvatarChange = (file: File) => {
-    // TODO: Implement avatar upload
-    toast.info("Avatar upload coming soon");
+  const handleAvatarChange = async (file: File) => {
+    if (!user) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast.error("Image must be less than 5MB");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const fileExt = file.name.split(".").pop() || "jpg";
+      const fileName = `avatars/${user.id}/${Date.now()}.${fileExt}`;
+
+      // Upload avatar to Supabase storage
+      const { error: uploadError } = await supabase
+        .storage
+        .from("avatars")
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get the public URL for the uploaded avatar
+      const { data: urlData } = supabase
+        .storage
+        .from("avatars")
+        .getPublicUrl(fileName);
+
+      const avatarUrl = urlData.publicUrl;
+
+      // Update the profile record with the avatar URL
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .upsert({
+          user_id: user.id,
+          avatar_url: avatarUrl,
+          updated_at: new Date().toISOString(),
+        });
+
+      if (updateError) throw updateError;
+
+      // Update local state so the avatar displays immediately
+      setProfile((prev) => ({ ...prev, avatar_url: avatarUrl }));
+
+      toast.success("Avatar updated successfully!");
+    } catch (error) {
+      console.error("Error uploading avatar:", error);
+      toast.error(sanitizeError(error));
+    } finally {
+      setIsUploadingAvatar(false);
+    }
   };
 
   if (isLoading) {
@@ -346,8 +404,16 @@ const Settings = () => {
                     <Button 
                       variant="outline" 
                       onClick={() => document.getElementById("avatar-upload")?.click()}
+                      disabled={isUploadingAvatar}
                     >
-                      Change Avatar
+                      {isUploadingAvatar ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>Change Avatar</>
+                      )}
                     </Button>
                     <input
                       id="avatar-upload"

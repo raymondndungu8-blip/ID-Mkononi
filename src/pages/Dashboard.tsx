@@ -45,6 +45,8 @@ interface FoundID {
   date_found: string;
   status: string;
   created_at: string;
+  face_match_confidence: number | null;
+  face_match_result: any | null;
 }
 
 interface VerificationRequest {
@@ -418,6 +420,21 @@ const Dashboard = () => {
                     <div className="flex items-center gap-2">
                       {getStatusBadge(report.status)}
                     </div>
+                    {report.face_match_confidence !== null && report.face_match_result && (
+                      <div className="mt-3 bg-primary/5 border border-primary/20 rounded-lg p-3 space-y-1">
+                        <h4 className="font-medium text-xs text-muted-foreground uppercase tracking-wider">Face Match</h4>
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="font-medium">Confidence:</span>
+                          <Badge variant={report.face_match_confidence! >= 70 ? "default" : "outline"}>
+                            {report.face_match_confidence}%
+                          </Badge>
+                          <span className="text-xs text-muted-foreground ml-auto">{report.face_match_result.match_level}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {report.face_match_result.reasoning || "Face match completed"}
+                        </p>
+                      </div>
+                    )}
                 </div>
               </div>
                 ))}

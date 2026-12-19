@@ -1,10 +1,10 @@
-project_id = "ilfrnbdaidxdfwycrrnx"
+project_id = "fdrjwmrklgewlnluwntz"
 
 [functions.notify-verification-request]
 verify_jwt = false
 
 [functions.scan-id]
-verify_jwt = false
+verify_jwt = true
 
 [functions.match-face]
-verify_jwt = false
+verify_jwt = true
