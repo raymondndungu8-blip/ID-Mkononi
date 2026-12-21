@@ -4,9 +4,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { MapPin, Calendar, FileText, Phone, Mail, Loader2, Upload, Image } from "lucide-react";
+import { MapPin, Calendar, FileText, Phone, Mail, Loader2, Upload, Image, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import type { Json, TablesInsert } from "@/integrations/supabase/types";
+import { useAuth } from "@/hooks/use-auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import IDPhotoUpload from "@/components/IDPhotoUpload";
@@ -62,7 +63,7 @@ const ReportFoundID = () => {
   const [backScanning, setBackScanning] = useState(false);
 
   // AI extraction state
-  const [extractedData, setExtractedData] = useState<Record<string, unknown> | null>(null);
+  const [extractedData, setExtractedData] = useState<Record<string, Json | undefined> | null>(null);
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -81,9 +82,13 @@ const ReportFoundID = () => {
   // Auto-fill form fields from AI extracted data
   useEffect(() => {
     if (!extractedData) return;
-    form.setValue("id_type", extractedData.id_type || form.getValues("id_type"));
-    form.setValue("name_on_id", extractedData.full_name || form.getValues("name_on_id"));
-    form.setValue("id_number", extractedData.id_number || form.getValues("id_number"));
+    const extractedText = (key: string) => {
+      const value = extractedData[key];
+      return typeof value === "string" ? value : "";
+    };
+    form.setValue("id_type", extractedText("id_type") || form.getValues("id_type"));
+    form.setValue("name_on_id", extractedText("full_name") || form.getValues("name_on_id"));
+    form.setValue("id_number", extractedText("id_number") || form.getValues("id_number"));
   }, [extractedData, form]);
 
   const fileToBase64 = (file: File): Promise<string> => {
@@ -186,7 +191,7 @@ const ReportFoundID = () => {
         backPath = fileName;
       }
 
-      const insertData: Record<string, unknown> = {
+      const insertData: TablesInsert<"found_ids"> = {
         reporter_id: user?.id || null,
         id_type: data.id_type,
         name_on_id: data.name_on_id || null,
@@ -200,7 +205,6 @@ const ReportFoundID = () => {
         contact_phone: data.contact_phone || null,
         contact_email: data.contact_email || null,
         ai_extracted_data: extractedData || null,
-        ai_processing_status: extractedData ? "completed" : "pending",
       };
       const { error } = await supabase.from("found_ids").insert(insertData);
 
@@ -223,28 +227,30 @@ const ReportFoundID = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="pt-24 pb-16">
-        <div className="container mx-auto px-4 max-w-2xl">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
-              Report a Found ID
+      <main className="pb-16 pt-28 sm:pt-32">
+        <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mb-8 max-w-2xl">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Help return an ID</p>
+            <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
+              Found an ID? <span className="text-primary">Let’s get it home.</span>
             </h1>
-            <p className="text-muted-foreground">
-              Help reunite someone with their lost ID by providing details below
+            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+              Share where you found it and a few details. A clear photo can help, but you can also complete the report by hand.
             </p>
           </div>
 
-          <div className="glass-card p-6 md:p-8 rounded-2xl">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+          <div className="rounded-3xl border border-border/80 bg-card p-5 shadow-card sm:p-7">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 {/* Photo Uploads - Front & Back */}
-                <div className="space-y-4">
+                <div className="space-y-4 rounded-2xl border border-border/70 bg-background/70 p-4 sm:p-5">
                   <h3 className="font-semibold flex items-center gap-2">
                     <Image className="w-4 h-4 text-primary" />
-                    ID Photos (Front & Back)
+                    ID photos <span className="text-sm font-normal text-muted-foreground">(optional)</span>
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    Upload clear photos of both sides of the ID. Our AI will scan them to extract details automatically.
+                    A clear photo of the front is recommended; the back is optional. If you add a photo, we’ll try to read details to prefill the form. Check anything we find, or enter the details yourself.
                   </p>
                   <div className="grid gap-4 md:grid-cols-2">
                     <IDPhotoUpload
@@ -396,9 +402,9 @@ const ReportFoundID = () => {
 
                 {/* Contact Info */}
                 <div className="border-t border-border pt-6">
-                  <h3 className="font-semibold mb-4">Your Contact Information</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    The ID owner will use this to contact you if verified.
+                  <h3 className="mb-2 font-semibold">Your Contact Information</h3>
+                  <p className="mb-4 text-sm leading-6 text-muted-foreground">
+                    Shared only through the verification process so the owner can coordinate with you.
                   </p>
                   <div className="grid gap-4 md:grid-cols-2">
                     <FormField
@@ -448,6 +454,27 @@ const ReportFoundID = () => {
                 </Button>
               </form>
             </Form>
+          </div>
+
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-primary/15 bg-primary/[0.045] p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Shield className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 text-base font-semibold text-foreground">A careful hand-off</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Your report helps the owner find a possible match. Personal details stay masked until a verification request is reviewed.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border/80 bg-card p-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">A few helpful notes</p>
+              <ul className="mt-4 space-y-3 text-sm leading-5 text-muted-foreground">
+                <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" aria-hidden="true" />Front photo recommended; back photo optional.</li>
+                <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" aria-hidden="true" />Photo reading may not work every time. Review or enter details yourself.</li>
+                <li className="flex gap-2"><span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-secondary" aria-hidden="true" />A specific place and date make a report easier to recognise.</li>
+              </ul>
+            </div>
+          </aside>
           </div>
         </div>
       </main>

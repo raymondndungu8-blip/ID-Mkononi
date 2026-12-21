@@ -82,24 +82,96 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           created_at: string
           full_name: string
           id: string
+          phone: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          avatar_url?: string | null
           created_at?: string
           full_name: string
           id?: string
+          phone?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          avatar_url?: string | null
           created_at?: string
           full_name?: string
           id?: string
+          phone?: string | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notification_settings: {
+        Row: {
+          created_at: string | null
+          email_notifications: boolean | null
+          id: string
+          push_notifications: boolean | null
+          status_updates: boolean | null
+          updated_at: string | null
+          user_id: string
+          verification_requests: boolean | null
+          weekly_digest: boolean | null
+        }
+        Insert: {
+          created_at?: string | null
+          email_notifications?: boolean | null
+          id?: string
+          push_notifications?: boolean | null
+          status_updates?: boolean | null
+          updated_at?: string | null
+          user_id: string
+          verification_requests?: boolean | null
+          weekly_digest?: boolean | null
+        }
+        Update: {
+          created_at?: string | null
+          email_notifications?: boolean | null
+          id?: string
+          push_notifications?: boolean | null
+          status_updates?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+          verification_requests?: boolean | null
+          weekly_digest?: boolean | null
+        }
+        Relationships: []
+      }
+      security_settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          login_alerts: boolean | null
+          session_timeout: number | null
+          two_factor_enabled: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          login_alerts?: boolean | null
+          session_timeout?: number | null
+          two_factor_enabled?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          login_alerts?: boolean | null
+          session_timeout?: number | null
+          two_factor_enabled?: boolean | null
+          updated_at?: string | null
           user_id?: string
         }
         Relationships: []

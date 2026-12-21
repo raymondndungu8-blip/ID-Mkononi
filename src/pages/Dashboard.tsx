@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { 
@@ -16,7 +16,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -32,9 +32,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sanitizeError } from "@/lib/errorHandler";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { EmptyState, EmptyStates } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyStates } from "@/components/ui/empty-states";
 import { VerificationRequestSkeleton, ReportCardSkeleton, DashboardStatsSkeleton } from "@/components/ui/loading-states";
 import { cn } from "@/lib/utils";
+
+interface FaceMatchResult {
+  match_level?: string;
+  match_confidence?: number;
+  reasoning?: string;
+}
 
 interface FoundID {
   id: string;
@@ -46,7 +53,7 @@ interface FoundID {
   status: string;
   created_at: string;
   face_match_confidence: number | null;
-  face_match_result: any | null;
+  face_match_result: FaceMatchResult | null;
 }
 
 interface VerificationRequest {
@@ -88,11 +95,7 @@ const Dashboard = () => {
   const [dialogAction, setDialogAction] = useState<"approve" | "reject" | null>(null);
   const [activeTab, setActiveTab] = useState("requests");
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
     try {
@@ -124,7 +127,11 @@ const Dashboard = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleOpenDialog = (request: VerificationRequest, action: "approve" | "reject") => {
     setSelectedRequest(request);

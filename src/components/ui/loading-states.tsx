@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-interface SkeletonProps extends React.HTMLAttributes<div> {
+interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: "text" | "circular" | "rectangular" | "card";
   width?: string | number;
   height?: string | number;
@@ -28,7 +28,7 @@ export function Skeleton({ className, variant = "text", width, height, ...props 
   );
 }
 
-export function TextSkeleton({ lines = 3, className, ...props }: { lines?: number; className?: string } & React.HTMLAttributes<div>) {
+export function TextSkeleton({ lines = 3, className, ...props }: { lines?: number; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn("space-y-2", className)} {...props}>
       {Array.from({ length: lines }).map((_, i) => (
@@ -38,7 +38,7 @@ export function TextSkeleton({ lines = 3, className, ...props }: { lines?: numbe
   );
 }
 
-export function CardSkeleton({ className, ...props }: React.HTMLAttributes<div>) {
+export function CardSkeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn("rounded-xl border bg-card p-4 space-y-4", className)} {...props}>
       <div className="flex items-center gap-4">
@@ -58,7 +58,7 @@ export function CardSkeleton({ className, ...props }: React.HTMLAttributes<div>)
   );
 }
 
-export function TableSkeleton({ rows = 5, columns = 4, className, ...props }: { rows?: number; columns?: number; className?: string } & React.HTMLAttributes<table>) {
+export function TableSkeleton({ rows = 5, columns = 4, className, ...props }: { rows?: number; columns?: number; className?: string } & React.HTMLAttributes<HTMLTableElement>) {
   return (
     <div className={cn("rounded-lg border bg-card overflow-hidden", className)} {...props}>
       <div className="overflow-x-auto">
@@ -89,7 +89,7 @@ export function TableSkeleton({ rows = 5, columns = 4, className, ...props }: { 
   );
 }
 
-export function DashboardStatsSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<div>) {
+export function DashboardStatsSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4", className)} {...props}>
       {Array.from({ length: 4 }).map((_, i) => (
@@ -102,7 +102,7 @@ export function DashboardStatsSkeleton({ className, ...props }: { className?: st
   );
 }
 
-export function ReportCardSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<div>) {
+export function ReportCardSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn("rounded-xl border bg-card overflow-hidden", className)} {...props}>
       <div className="aspect-video bg-muted" />
@@ -130,7 +130,7 @@ export function ReportCardSkeleton({ className, ...props }: { className?: string
   );
 }
 
-export function VerificationRequestSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<div>) {
+export function VerificationRequestSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn("rounded-xl border bg-card overflow-hidden", className)} {...props}>
       <div className="p-4 border-b">
@@ -160,7 +160,7 @@ export function VerificationRequestSkeleton({ className, ...props }: { className
   );
 }
 
-export function PageSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<div>) {
+export function PageSkeleton({ className, ...props }: { className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn("space-y-6", className)} {...props}>
       <div className="flex items-center justify-between">

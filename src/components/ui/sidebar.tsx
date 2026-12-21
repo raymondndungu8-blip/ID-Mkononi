@@ -633,5 +633,7 @@ export {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
+  // This context hook is intentionally exported alongside the sidebar components.
+  // eslint-disable-next-line react-refresh/only-export-components
   useSidebar,
 };

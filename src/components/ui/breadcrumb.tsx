@@ -4,25 +4,25 @@ import * as React from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface BreadcrumbProps extends React.HTMLAttributes<nav> {}
+type BreadcrumbProps = React.HTMLAttributes<HTMLElement>;
 
 function Breadcrumb({ className, ...props }: BreadcrumbProps) {
   return <nav className={cn("flex items-center gap-1.5", className)} {...props} />;
 }
 
-interface BreadcrumbListProps extends React.HTMLAttributes<ol> {}
+type BreadcrumbListProps = React.HTMLAttributes<HTMLOListElement>;
 
 function BreadcrumbList({ className, ...props }: BreadcrumbListProps) {
   return <ol className={cn("flex items-center space-x-1.5", className)} {...props} />;
 }
 
-interface BreadcrumbItemProps extends React.HTMLAttributes<li> {}
+type BreadcrumbItemProps = React.HTMLAttributes<HTMLLIElement>;
 
 function BreadcrumbItem({ className, ...props }: BreadcrumbItemProps) {
   return <li className={cn("", className)} {...props} />;
 }
 
-interface BreadcrumbLinkProps extends React.AnchorHTMLAttributes<a> {
+interface BreadcrumbLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   asChild?: boolean;
 }
 
@@ -39,7 +39,7 @@ function BreadcrumbLink({ className, asChild, ...props }: BreadcrumbLinkProps) {
   );
 }
 
-interface BreadcrumbPageProps extends React.HTMLAttributes<span> {}
+type BreadcrumbPageProps = React.HTMLAttributes<HTMLSpanElement>;
 
 function BreadcrumbPage({ className, ...props }: BreadcrumbPageProps) {
   return (
@@ -50,7 +50,7 @@ function BreadcrumbPage({ className, ...props }: BreadcrumbPageProps) {
   );
 }
 
-interface BreadcrumbSeparatorProps extends React.HTMLAttributes<li> {}
+type BreadcrumbSeparatorProps = React.HTMLAttributes<HTMLLIElement>;
 
 function BreadcrumbSeparator({ className, ...props }: BreadcrumbSeparatorProps) {
   return (

@@ -1,115 +1,100 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
-
 @layer base {
   :root {
-    /* Kenyan Sunset Palette */
+    /* Warm ivory canvas, deep forest green primary, restrained terracotta accent */
     --background: 30 20% 97%;
-    --foreground: 20 25% 10%;
+    --foreground: 20 18% 10%;
 
-    --card: 30 25% 99%;
-    --card-foreground: 20 25% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 20 18% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 20 18% 10%;
 
-    --popover: 30 25% 99%;
-    --popover-foreground: 20 25% 10%;
-
-    /* Warm Terracotta Primary */
-    --primary: 18 85% 52%;
+    --primary: 150 45% 28%;
     --primary-foreground: 0 0% 100%;
-
-    /* Deep Forest Green Secondary */
-    --secondary: 145 45% 25%;
+    --secondary: 15 60% 46%;
     --secondary-foreground: 0 0% 100%;
 
-    /* Warm Sand Muted */
-    --muted: 35 30% 92%;
-    --muted-foreground: 20 15% 45%;
+    --muted: 145 18% 90%;
+    --muted-foreground: 153 12% 45%;
+    --accent: 38 40% 92%;
+    --accent-foreground: 20 18% 15%;
 
-    /* Golden Accent */
-    --accent: 42 95% 55%;
-    --accent-foreground: 20 25% 10%;
-
-    /* Kenyan Flag Red */
-    --destructive: 0 75% 50%;
+    --destructive: 0 72% 49%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 20% 88%;
-    --input: 30 20% 88%;
-    --ring: 18 85% 52%;
-
+    --border: 38 18% 86%;
+    --input: 38 18% 86%;
+    --ring: 150 45% 28%;
     --radius: 1rem;
 
-    /* Custom Colors */
+    /* Retained legacy names for existing components */
     --kenyan-black: 0 0% 8%;
-    --kenyan-red: 0 75% 45%;
-    --kenyan-green: 145 55% 30%;
-    --kenyan-gold: 42 95% 55%;
-    --sunset-orange: 18 85% 52%;
-    --sunset-amber: 32 90% 58%;
+    --kenyan-red: 0 72% 49%;
+    --kenyan-green: 150 45% 28%;
+    --kenyan-gold: 38 67% 58%;
+    --sunset-orange: 18 57% 48%;
+    --sunset-amber: 34 68% 58%;
     --savannah-sand: 38 40% 85%;
-    --acacia-brown: 25 45% 25%;
+    --acacia-brown: 25 35% 25%;
 
-    /* Gradients */
-    --gradient-sunset: linear-gradient(135deg, hsl(18, 85%, 52%) 0%, hsl(0, 75%, 45%) 50%, hsl(42, 95%, 55%) 100%);
-    --gradient-savannah: linear-gradient(180deg, hsl(38, 40%, 95%) 0%, hsl(30, 25%, 90%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(18, 85%, 52%) 0%, hsl(32, 90%, 58%) 100%);
-    --gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+    --gradient-sunset: linear-gradient(135deg, hsl(18 57% 48%) 0%, hsl(34 68% 58%) 100%);
+    --gradient-savannah: linear-gradient(180deg, hsl(30 20% 98%) 0%, hsl(145 18% 90%) 100%);
+    --gradient-hero: linear-gradient(135deg, hsl(150 45% 28%) 0%, hsl(158 36% 35%) 100%);
+    --gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.82) 100%);
 
-    /* Shadows */
-    --shadow-soft: 0 4px 20px -4px hsl(18 85% 52% / 0.15);
-    --shadow-glow: 0 0 40px hsl(42 95% 55% / 0.3);
-    --shadow-card: 0 8px 32px -8px hsl(20 25% 10% / 0.1);
+    --shadow-soft: 0 6px 22px -8px hsl(150 45% 28% / 0.24);
+    --shadow-glow: 0 0 32px hsl(38 67% 58% / 0.2);
+    --shadow-card: 0 18px 46px -22px hsl(20 18% 10% / 0.22);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 30 20% 98%;
+    --sidebar-foreground: 20 18% 14%;
+    --sidebar-primary: 150 45% 28%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 145 18% 90%;
+    --sidebar-accent-foreground: 20 18% 10%;
+    --sidebar-border: 38 18% 86%;
+    --sidebar-ring: 150 45% 28%;
   }
 
   .dark {
-    --background: 20 25% 8%;
-    --foreground: 30 20% 95%;
+    --background: 153 14% 9%;
+    --foreground: 30 24% 94%;
+    --card: 153 12% 12%;
+    --card-foreground: 30 24% 94%;
+    --popover: 153 12% 12%;
+    --popover-foreground: 30 24% 94%;
 
-    --card: 20 25% 12%;
-    --card-foreground: 30 20% 95%;
-
-    --popover: 20 25% 12%;
-    --popover-foreground: 30 20% 95%;
-
-    --primary: 18 85% 55%;
+    --primary: 150 42% 46%;
     --primary-foreground: 0 0% 100%;
-
-    --secondary: 145 45% 35%;
+    --secondary: 15 54% 57%;
     --secondary-foreground: 0 0% 100%;
+    --muted: 153 10% 18%;
+    --muted-foreground: 30 12% 68%;
+    --accent: 38 36% 30%;
+    --accent-foreground: 30 24% 94%;
 
-    --muted: 20 20% 18%;
-    --muted-foreground: 30 15% 65%;
-
-    --accent: 42 95% 55%;
-    --accent-foreground: 20 25% 10%;
-
-    --destructive: 0 75% 55%;
+    --destructive: 0 65% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 20 20% 20%;
-    --input: 20 20% 20%;
-    --ring: 18 85% 55%;
+    --border: 153 10% 23%;
+    --input: 153 10% 23%;
+    --ring: 150 42% 46%;
 
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --gradient-glass: linear-gradient(135deg, rgba(25, 36, 31, 0.94) 0%, rgba(25, 36, 31, 0.8) 100%);
+    --sidebar-background: 153 14% 9%;
+    --sidebar-foreground: 30 24% 94%;
+    --sidebar-primary: 150 42% 46%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 153 10% 18%;
+    --sidebar-accent-foreground: 30 24% 94%;
+    --sidebar-border: 153 10% 23%;
+    --sidebar-ring: 150 42% 46%;
   }
 }
 
@@ -120,11 +105,11 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   }
 
   h1, h2, h3, h4 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Playfair Display', Georgia, serif;
   }
 }
 
@@ -159,13 +144,13 @@
   }
 
   .glass-card {
-    @apply backdrop-blur-xl border border-border/50;
+    @apply border border-border/50 backdrop-blur-xl;
     background: var(--gradient-glass);
   }
 
-  /* Maasai-inspired pattern */
+  /* Legacy decorative pattern retained for non-home routes that still use it. */
   .maasai-pattern {
-    background-image: 
+    background-image:
       repeating-linear-gradient(
         0deg,
         transparent,
@@ -182,102 +167,22 @@
       );
   }
 
-  /* Animations */
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-  }
-
-  @keyframes pulse-glow {
-    0%, 100% { box-shadow: 0 0 20px hsl(var(--accent) / 0.3); }
-    50% { box-shadow: 0 0 40px hsl(var(--accent) / 0.5); }
-  }
-
-  @keyframes slide-up {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
+  /* Brief, functional entrance fade for the home action panel only. */
   @keyframes fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
   }
 
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
+  .animate-fade-in { animation: fade-in 0.5s ease-out forwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-
-  .animate-pulse-glow {
-    animation: pulse-glow 2s ease-in-out infinite;
-  }
-
-  .animate-slide-up {
-    animation: slide-up 0.6s ease-out forwards;
-  }
-
-  .animate-fade-in {
-    animation: fade-in 0.5s ease-out forwards;
-  }
-
-  .animation-delay-100 { animation-delay: 100ms; }
-  .animation-delay-200 { animation-delay: 200ms; }
-  .animation-delay-300 { animation-delay: 300ms; }
-  .animation-delay-400 { animation-delay: 400ms; }
-  .animation-delay-500 { animation-delay: 500ms; }
-
-  /* Scroll-driven animations */
-  @keyframes scroll-fade-up {
-    from {
-      opacity: 0;
-      transform: translateY(60px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes scroll-fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes scroll-scale-in {
-    from {
-      opacity: 0;
-      transform: scale(0.9);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  .scroll-animate {
-    animation: scroll-fade-up ease-out both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 40%;
-  }
-
-  .scroll-animate-fade {
-    animation: scroll-fade-in ease-out both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 35%;
-  }
-
-  .scroll-animate-scale {
-    animation: scroll-scale-in ease-out both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 40%;
-  }
-
-  /* Staggered delays for grid children */
-  .scroll-stagger > *:nth-child(1) { animation-delay: 0ms; }
-  .scroll-stagger > *:nth-child(2) { animation-delay: 80ms; }
-  .scroll-stagger > *:nth-child(3) { animation-delay: 160ms; }
-  .scroll-stagger > *:nth-child(4) { animation-delay: 240ms; }
-  .scroll-stagger > *:nth-child(5) { animation-delay: 320ms; }
-  .scroll-stagger > *:nth-child(6) { animation-delay: 400ms; }
-  .scroll-stagger > *:nth-child(7) { animation-delay: 480ms; }
-  .scroll-stagger > *:nth-child(8) { animation-delay: 560ms; }
 }

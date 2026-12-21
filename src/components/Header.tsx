@@ -1,126 +1,122 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { LayoutDashboard, LogOut, Menu, Search, Shield, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Shield, Search, LogOut, User, LayoutDashboard } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const handleAuthClick = () => {
-    navigate('/auth');
+  const navigateTo = (path: string) => {
+    setIsMenuOpen(false);
+    navigate(path);
   };
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/');
+    navigateTo("/");
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 glass-card">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          {/* Logo */}
-          <a href="/" className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center">
-              <Shield className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <span className="font-display text-xl font-bold text-foreground">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border/70 bg-background/95 backdrop-blur-xl">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex h-16 items-center justify-between md:h-20">
+          <Link
+            to="/"
+            onClick={() => setIsMenuOpen(false)}
+            className="flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="ID Mkononi home"
+          >
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
+              <Shield className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">
               ID <span className="text-primary">Mkononi</span>
             </span>
-          </a>
+          </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-8">
-            <a href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors font-medium">
-              How It Works
-            </a>
-            <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors font-medium">
-              Features
-            </a>
-            <a href="#community" className="text-muted-foreground hover:text-foreground transition-colors font-medium">
-              Community
-            </a>
-            <a href="#collection-points" className="text-muted-foreground hover:text-foreground transition-colors font-medium">
-              Collection Points
-            </a>
+          <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">
+            <Link className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground" to="/search">
+              Search an ID
+            </Link>
+            <Link className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground" to="/report-found">
+              Report a found ID
+            </Link>
+            <Link className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground" to="/help">
+              Help
+            </Link>
           </nav>
 
-          {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/search')}>
-              <Search className="w-4 h-4 mr-2" />
-              Find My ID
+          <div className="hidden items-center gap-2 md:flex">
+            <Button variant="outline" size="sm" onClick={() => navigateTo("/search")}>
+              <Search aria-hidden="true" />
+              Search
+            </Button>
+            <Button variant="hero" size="sm" onClick={() => navigateTo("/report-found")}>
+              <Upload aria-hidden="true" />
+              Report an ID
             </Button>
             {user ? (
               <>
-                <Button variant="outline" size="sm" className="gap-2" onClick={() => navigate('/dashboard')}>
-                  <LayoutDashboard className="w-4 h-4" />
+                <Button variant="ghost" size="sm" onClick={() => navigateTo("/dashboard")}>
+                  <LayoutDashboard aria-hidden="true" />
                   Dashboard
                 </Button>
-                <Button variant="ghost" size="sm" onClick={handleSignOut}>
-                  <LogOut className="w-4 h-4" />
+                <Button variant="ghost" size="icon" onClick={handleSignOut} aria-label="Sign out">
+                  <LogOut aria-hidden="true" />
                 </Button>
               </>
             ) : (
-              <Button variant="hero" size="sm" onClick={handleAuthClick}>
-                Sign In
+              <Button variant="ghost" size="sm" onClick={() => navigateTo("/auth")}>
+                Sign in
               </Button>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
           <button
-            className="md:hidden p-2 text-foreground"
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            aria-label="Toggle menu"
+            type="button"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            onClick={() => setIsMenuOpen((open) => !open)}
+            aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-navigation"
           >
-            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
-        {/* Mobile Menu */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-slide-up">
-            <nav className="flex flex-col gap-4">
-              <a href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors font-medium py-2">
-                How It Works
-              </a>
-              <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors font-medium py-2">
-                Features
-              </a>
-              <a href="#community" className="text-muted-foreground hover:text-foreground transition-colors font-medium py-2">
-                Community
-              </a>
-              <a href="#collection-points" className="text-muted-foreground hover:text-foreground transition-colors font-medium py-2">
-                Collection Points
-              </a>
-              <div className="flex flex-col gap-2 pt-4">
-                <Button variant="outline" className="w-full" onClick={() => navigate('/search')}>
-                  <Search className="w-4 h-4 mr-2" />
-                  Find My ID
-                </Button>
-                {user ? (
-                  <>
-                    <Button variant="outline" className="w-full" onClick={() => navigate('/dashboard')}>
-                      <LayoutDashboard className="w-4 h-4 mr-2" />
-                      Dashboard
-                    </Button>
-                    <Button variant="ghost" className="w-full" onClick={handleSignOut}>
-                      <LogOut className="w-4 h-4 mr-2" />
-                      Sign Out
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="hero" className="w-full" onClick={handleAuthClick}>
-                    Sign In
+          <nav id="mobile-navigation" aria-label="Mobile navigation" className="grid gap-2 border-t border-border py-4 md:hidden">
+            <Link className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted" to="/search" onClick={() => setIsMenuOpen(false)}>
+              Search an ID
+            </Link>
+            <Link className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted" to="/report-found" onClick={() => setIsMenuOpen(false)}>
+              Report a found ID
+            </Link>
+            <Link className="rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted" to="/help" onClick={() => setIsMenuOpen(false)}>
+              Help
+            </Link>
+            <div className="grid gap-2 border-t border-border pt-3">
+              {user ? (
+                <>
+                  <Button variant="outline" className="w-full" onClick={() => navigateTo("/dashboard")}>
+                    <LayoutDashboard aria-hidden="true" />
+                    Dashboard
                   </Button>
-                )}
-              </div>
-            </nav>
-          </div>
+                  <Button variant="ghost" className="w-full" onClick={handleSignOut}>
+                    <LogOut aria-hidden="true" />
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <Button variant="ghost" className="w-full" onClick={() => navigateTo("/auth")}>
+                  Sign in
+                </Button>
+              )}
+            </div>
+          </nav>
         )}
       </div>
     </header>

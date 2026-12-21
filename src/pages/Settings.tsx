@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { 
@@ -16,7 +16,7 @@ import {
   CheckCircle
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -103,11 +103,7 @@ const Settings = () => {
     session_timeout: 30,
   });
 
-  useEffect(() => {
-    loadUserData();
-  }, []);
-
-  const loadUserData = async () => {
+  const loadUserData = useCallback(async () => {
     if (!user) return;
     
     try {
@@ -127,7 +123,7 @@ const Settings = () => {
           phone: profileData.phone || "",
           avatar_url: profileData.avatar_url || "",
         });
-        setAccount({ ...account, email: user.email || "" });
+        setAccount((current) => ({ ...current, email: user.email || "" }));
       }
 
       // Load notification settings
@@ -166,7 +162,11 @@ const Settings = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    void loadUserData();
+  }, [loadUserData]);
 
   const handleSaveProfile = async () => {
     if (!user) return;

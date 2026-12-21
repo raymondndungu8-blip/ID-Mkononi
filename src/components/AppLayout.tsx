@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Outlet, NavLink, useLocation } from "react-router-dom";
+import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { 
   LayoutDashboard, 
   Search, 
@@ -19,7 +19,7 @@ import {
   Archive,
   Mail
 } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { 
   Sidebar, 
@@ -33,7 +33,9 @@ import {
   SidebarMenuButton, 
   SidebarMenuSub, 
   SidebarMenuSubButton, 
-  SidebarSeparator 
+  SidebarSeparator,
+  SidebarProvider,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -126,21 +128,30 @@ const SUPPORT_NAV: NavItem[] = [
 ];
 
 export function AppLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  return (
+    <SidebarProvider defaultOpen>
+      <AppLayoutContent />
+    </SidebarProvider>
+  );
+}
+
+function AppLayoutContent() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const { user, signOut } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { setOpenMobile } = useSidebar();
 
   // Close sidebar on route change on mobile
   useEffect(() => {
     if (window.innerWidth < 1024) {
-      setSidebarOpen(false);
+      setOpenMobile(false);
     }
-  }, [location.pathname]);
+  }, [location.pathname, setOpenMobile]);
 
   const handleSignOut = async () => {
     await signOut();
-    window.location.href = "/";
+    navigate("/");
   };
 
   const getInitials = (name: string) => {
@@ -154,7 +165,7 @@ export function AppLayout() {
 
   return (
     <TooltipProvider>
-      <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen}>
+      <Sidebar>
         <SidebarContent className={cn(
           "transition-all duration-300",
           sidebarCollapsed ? "w-16" : "w-64"
@@ -373,7 +384,7 @@ export function AppLayout() {
               {/* Mobile Menu Button */}
               <button
                 className="lg:hidden p-2 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg"
-                onClick={() => setSidebarOpen(true)}
+                onClick={() => setOpenMobile(true)}
                 aria-label="Open menu"
               >
                 <Menu className="w-5 h-5" />

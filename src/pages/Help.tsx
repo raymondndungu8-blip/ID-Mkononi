@@ -13,7 +13,6 @@ import {
   AlertTriangle,
   CheckCircle
 } from "lucide-react";
-import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,7 +117,6 @@ const Help = () => {
   };
 
   return (
-    <AppLayout>
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Hero Section */}
         <section className="text-center space-y-4">
@@ -173,7 +171,7 @@ const Help = () => {
               <p className="text-muted-foreground">Try adjusting your search or filter</p>
             </div>
           ) : (
-            <Accordion type="single" allowMultiple className="space-y-3">
+            <Accordion type="single" className="space-y-3">
               {filteredFaqs.map((faq) => (
                 <AccordionItem key={faq.id} value={faq.id}>
                   <AccordionTrigger className="text-left font-medium hover:bg-accent/50">
@@ -263,7 +261,6 @@ const Help = () => {
           </div>
         </section>
       </div>
-    </AppLayout>
   );
 };
 

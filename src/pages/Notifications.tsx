@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { 
   Bell, 
   Filter, 
@@ -22,7 +23,8 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { EmptyState, EmptyStates } from "@/components/ui/empty-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyStates } from "@/components/ui/empty-states";
 import { cn } from "@/lib/utils";
 
 interface Notification {
@@ -173,7 +175,7 @@ function renderNotification(notification: Notification, handlers: {
                   </DropdownMenuItem>
                 )}
                 {notification.read && (
-                  <DropdownMenuItem onClick={() => { /* mark unread */ }}>
+                  <DropdownMenuItem onClick={() => handlers.markAsRead(notification.id)}>
                     <X className="w-4 h-4 mr-2" />
                     Mark as unread
                   </DropdownMenuItem>
@@ -201,6 +203,7 @@ const Notifications = () => {
   const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
   const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
   const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   const filteredNotifications = notifications.filter((n) => {
     if (filter === "unread") return !n.read;
@@ -228,15 +231,19 @@ const Notifications = () => {
 
   const handleAction = (notification: Notification) => {
     if (notification.action_url) {
-      window.location.href = notification.action_url;
+      navigate(notification.action_url);
     }
     markAsRead(notification.id);
   };
 
   const handlers = { markAsRead, deleteNotification, handleAction };
+  const filterTabs: { value: typeof filter; label: string; count: number }[] = [
+    { value: "all", label: "All", count: notifications.length },
+    { value: "unread", label: "Unread", count: unreadCount },
+    { value: "read", label: "Read", count: notifications.filter((n) => n.read).length },
+  ];
 
   return (
-    <AppLayout>
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -257,11 +264,7 @@ const Notifications = () => {
         </div>
 
         <div className="flex gap-2">
-          {[
-            { value: "all", label: "All", count: notifications.length },
-            { value: "unread", label: "Unread", count: unreadCount },
-            { value: "read", label: "Read", count: notifications.filter(n => n.read).length },
-          ].map((tab) => (
+          {filterTabs.map((tab) => (
             <Button
               key={tab.value}
               variant={filter === tab.value ? "default" : "outline"}
@@ -293,7 +296,6 @@ const Notifications = () => {
           </div>
         )}
       </div>
-    </AppLayout>
   );
 };
 

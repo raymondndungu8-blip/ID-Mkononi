@@ -6,7 +6,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Search, MapPin, Calendar, CreditCard, Loader2, Shield, Camera, UserCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SelfieCapture from "@/components/SelfieCapture";
@@ -42,7 +42,7 @@ const searchSchema = z.object({
   name: z.string().trim().max(100).optional().or(z.literal("")),
   id_number: z.string()
     .trim()
-    .regex(/^[A-Za-z0-9\-]*$/, "ID number must contain only letters, numbers, or dashes")
+    .regex(/^[A-Za-z0-9-]*$/, "ID number must contain only letters, numbers, or dashes")
     .max(50)
     .optional()
     .or(z.literal("")),
@@ -62,6 +62,12 @@ interface SearchResult {
   id_number_masked: string | null;
   location_found: string;
   date_found: string;
+}
+
+interface FaceMatchResult {
+  match_level?: string;
+  match_confidence?: number;
+  reasoning?: string;
 }
 
 const ID_TYPES = [
@@ -87,7 +93,7 @@ const SearchID = () => {
   // Selfie capture state
   const [selfieBase64, setSelfieBase64] = useState<string | null>(null);
   const [isMatching, setIsMatching] = useState(false);
-  const [matchResult, setMatchResult] = useState<any>(null);
+  const [matchResult, setMatchResult] = useState<FaceMatchResult | null>(null);
 
   const form = useForm<SearchData>({
     resolver: zodResolver(searchSchema),
@@ -226,32 +232,37 @@ const SearchID = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="pt-24 pb-16">
-        <div className="container mx-auto px-4 max-w-4xl">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl md:text-4xl font-display font-bold mb-4">
-              Search for Your Lost ID
+      <main className="pb-16 pt-28 sm:pt-32">
+        <div className="container mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="mb-8 max-w-2xl">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-secondary">Find a reported ID</p>
+            <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-foreground sm:text-5xl">
+              Let’s look for your <span className="text-primary">ID.</span>
             </h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Enter your ID details to search for matches. For privacy, results show
-              partial information only. Request verification to access full details.
+            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+              Search with any detail you remember. You can use one field or combine a few to narrow the results.
             </p>
           </div>
 
           {/* Privacy Notice */}
-          <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 mb-8 flex items-start gap-3">
-            <Shield className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-            <div className="text-sm">
-              <p className="font-medium text-foreground">Privacy Protected Search</p>
-              <p className="text-muted-foreground">
-                Search results show masked information to protect everyone's privacy.
-                Request verification to access full details.
+          <div className="mb-6 flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary/[0.045] p-4 sm:p-5">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Shield className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="text-sm leading-6">
+              <p className="font-semibold text-foreground">Your search stays privacy-conscious</p>
+              <p className="mt-0.5 text-muted-foreground">
+                Results show masked details. The finder reviews any request before full details are shared.
               </p>
             </div>
           </div>
 
           {/* Search Form */}
-          <div className="glass-card p-6 md:p-8 rounded-2xl mb-8">
+          <div className="mb-8 rounded-3xl border border-border/80 bg-card p-5 shadow-card sm:p-7">
+            <div className="mb-6 border-b border-border/70 pb-5">
+              <h2 className="text-lg font-semibold text-foreground">Search reported IDs</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Enter a name, number, ID type, or where it was found.</p>
+            </div>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSearch)} className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-2">
@@ -330,7 +341,7 @@ const SearchID = () => {
                 <Button
                   type="submit"
                   variant="hero"
-                  className="w-full md:w-auto"
+                  className="w-full sm:w-auto"
                   disabled={isSearching}
                 >
                   {isSearching ? (
@@ -368,27 +379,32 @@ const SearchID = () => {
               ) : (
                 <div className="grid gap-4">
                   {results.map((result) => (
-                    <Card key={result.id} className="hover:shadow-md transition-shadow">
+                    <Card key={result.id} className="overflow-hidden rounded-2xl border-border/80 shadow-sm transition-shadow hover:shadow-soft">
                       <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="text-lg flex items-center gap-2">
-                            <CreditCard className="w-5 h-5 text-primary" />
-                            {result.id_type}
-                          </CardTitle>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                                <CreditCard className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              {result.id_type}
+                            </CardTitle>
+                            <CardDescription className="mt-2">
+                              Found on {new Date(result.date_found).toLocaleDateString()}
+                            </CardDescription>
+                          </div>
                           <Button
                             variant="outline"
-                            size="sm"
+                            size="default"
                             onClick={() => handleRequestDetails(result)}
+                            className="w-full sm:w-auto"
                           >
                             Request Details
                           </Button>
                         </div>
-                        <CardDescription>
-                          Found on {new Date(result.date_found).toLocaleDateString()}
-                        </CardDescription>
                       </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-2 gap-4 text-sm">
+                      <CardContent className="pt-3">
+                        <div className="grid gap-4 rounded-xl bg-muted/45 p-4 text-sm sm:grid-cols-2">
                           {result.name_on_id_masked && (
                             <div>
                               <span className="text-muted-foreground">Name: </span>
@@ -401,7 +417,7 @@ const SearchID = () => {
                               <span className="font-medium">{result.id_number_masked}</span>
                             </div>
                           )}
-                          <div className="col-span-2">
+                          <div className="sm:col-span-2">
                             <span className="text-muted-foreground flex items-center gap-1">
                               <MapPin className="w-3 h-3" /> Location:
                             </span>
